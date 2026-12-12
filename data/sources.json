@@ -1,0 +1,23 @@
+{
+  "telecharge_le": "2026-12-12T14:47:43",
+  "jeux": [
+    {
+      "type_employeur": "etablissement_public",
+      "fiche": "https://data.gov.ma/data/fr/dataset/concours-etablissements-publics-statistiques-portail-emploi-public_30_04_2025",
+      "url_fichier": "https://data.gov.ma/data/fr/dataset/8342b07a-93dc-4f9f-96be-e063cfe028d1/resource/b627d700-4680-4d38-8d6a-2e31ba5b101d/download/concours_etablissements.xlsx",
+      "lignes": 27388
+    },
+    {
+      "type_employeur": "service_etat",
+      "fiche": "https://data.gov.ma/data/fr/dataset/concours-services-de-l-etat-statistiques-portail-emploi-public_30-04-2025",
+      "url_fichier": "https://data.gov.ma/data/fr/dataset/5bed0d89-ebc4-4b72-8db7-93434fffbe70/resource/02df5da4-586c-4d78-b048-0a22416d3a0a/download/concours_service_etat.xlsx",
+      "lignes": 4536
+    },
+    {
+      "type_employeur": "collectivite",
+      "fiche": "https://data.gov.ma/data/fr/dataset/concours-collectivites-territoriales-statistiques-portail-emploi-public_30_04_2025",
+      "url_fichier": "https://data.gov.ma/data/fr/dataset/7c3108aa-75fa-47b1-97c9-294cdd5ff520/resource/c6538236-048d-44c3-9777-2e21b95240bc/download/concours_collectivites.xlsx",
+      "lignes": 2867
+    }
+  ]
+}

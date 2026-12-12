@@ -1,0 +1,4 @@
+line-length = 120
+[lint]
+select = ["E", "F", "W"]
+ignore = ["E402", "E501"]   # imports apres sys.path ; longues lignes SQL

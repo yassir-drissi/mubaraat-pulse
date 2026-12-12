@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Concours publics : tableau de bord décisionnel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="fond"></div>
+
+  <!-- ================= BARRE DU HAUT ================= -->
+  <header class="barre-haut">
+    <div class="groupe-icones">
+      <button class="rond glass" title="Spark"><svg viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg></button>
+      <button class="rond glass" id="btn-rafraichir" title="Rafraîchir"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    </div>
+
+    <nav class="nav glass" id="nav">
+      <button class="nav-item actif" data-page="accueil"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Accueil</button>
+      <button class="nav-item" data-page="analyses"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>Analyses</button>
+      <button class="nav-item" data-page="prediction"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Prédiction</button>
+      <button class="nav-item" data-page="modele"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>Modèle</button>
+      <button class="nav-item" data-page="pipeline"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg>Pipeline</button>
+    </nav>
+
+    <div class="groupe-icones">
+      <span class="badge-live glass" id="badge-live"><i></i>Spark</span>
+      <div class="avatar" title="Équipe">YM</div>
+    </div>
+  </header>
+
+  <!-- ================= DOCK GAUCHE ================= -->
+  <aside class="dock glass" id="dock">
+    <button data-page="accueil" class="actif" title="Accueil"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></button>
+    <button data-page="analyses" title="Analyses"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></button>
+    <button data-page="prediction" title="Prédiction"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></button>
+    <button data-page="modele" title="Modèle"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg></button>
+    <button data-page="pipeline" title="Pipeline"><svg viewBox="0 0 24 24"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M7 6h10M6 8l5 8M18 8l-5 8"/></svg></button>
+  </aside>
+
+  <main>
+    <!-- ======================= ACCUEIL ======================= -->
+    <section class="page actif" id="page-accueil">
+      <div class="entete">
+        <div>
+          <h1 id="salutation">Bonsoir</h1>
+          <p class="sous-titre" id="sous-titre">Audience des annonces de concours publics au Maroc</p>
+        </div>
+        <div class="filtres glass">
+          <span class="filtre actif">Tout</span>
+          <span class="filtre">2012 → 2025</span>
+          <span class="filtre bleu">data.gov.ma</span>
+        </div>
+      </div>
+
+      <div class="grille-kpi" id="kpis"></div>
+
+      <div class="grille-centrale">
+        <div class="carte glass grand-graphe">
+          <div class="carte-titre">
+            <h3>Annonces publiées par année</h3>
+            <span class="pastille vert" id="pastille-croissance"></span>
+          </div>
+          <div class="barres" id="barres-annees"></div>
+        </div>
+
+        <div class="carte glass panneau-droit">
+          <div class="carte-titre"><h3>Flux en direct</h3><span class="point-live"></span></div>
+          <div id="flux-etat" class="flux-etat"></div>
+          <div class="liste" id="flux-fichiers"></div>
+        </div>
+      </div>
+
+      <div class="grille-bas">
+        <div class="carte glass">
+          <div class="carte-titre"><h3>Dernières annonces</h3><span class="lien">silver</span></div>
+          <div class="liste" id="dernieres-annonces"></div>
+        </div>
+        <div class="carte glass">
+          <div class="carte-titre"><h3>Administrations les plus actives</h3></div>
+          <div class="liste" id="top-admins"></div>
+        </div>
+        <div class="carte glass carte-jauge">
+          <div class="carte-titre"><h3>Fiabilité du modèle</h3></div>
+          <div class="jauge" id="jauge-modele"></div>
+          <p class="legende" id="legende-jauge"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= ANALYSES ======================= -->
+    <section class="page" id="page-analyses">
+      <div class="entete"><div><h1>Analyses décisionnelles</h1>
+        <p class="sous-titre">Agrégats Spark SQL (zone gold). % d'audience forte : part des annonces plus vues que la médiane de leur trimestre</p></div></div>
+      <div class="grille-2">
+        <div class="carte glass"><div class="carte-titre"><h3>Quels métiers attirent le plus ?</h3></div><div id="an-familles" class="barres-h"></div></div>
+        <div class="carte glass"><div class="carte-titre"><h3>Combien de jours pour candidater ?</h3></div><div id="an-durees" class="barres-h"></div></div>
+        <div class="carte glass"><div class="carte-titre"><h3>Quel mois publier ?</h3></div><div id="an-mois" class="barres petit"></div></div>
+        <div class="carte glass"><div class="carte-titre"><h3>Quel jour publier ?</h3></div><div id="an-jours" class="barres petit"></div></div>
+      </div>
+      <div class="carte glass"><div class="carte-titre"><h3>Administrations qui publient le plus</h3></div>
+        <table class="tableau" id="an-admins"></table></div>
+    </section>
+
+    <!-- ======================= PRÉDICTION ======================= -->
+    <section class="page" id="page-prediction">
+      <div class="entete"><div><h1>Simuler une nouvelle annonce</h1>
+        <p class="sous-titre">Le modèle MLlib (GBT) estime si l'annonce sera plus consultée que la médiane, puis teste d'autres jours et d'autres durées</p></div></div>
+      <div class="grille-prediction">
+        <form class="carte glass formulaire" id="formulaire">
+          <label>Administration<select name="administration" id="f-admin"></select></label>
+          <label>Intitulé du poste<input name="intitule" value="Ingénieur d'Etat 1er grade" required></label>
+          <div class="ligne-2">
+            <label>Nombre de postes<input name="nb_postes" type="number" min="1" value="3"></label>
+            <label>Heure de publication<input name="heure" type="number" min="0" max="23" value="10"></label>
+          </div>
+          <div class="ligne-2">
+            <label>Date de publication<input name="date_publication" type="date" id="f-date"></label>
+            <label>Durée de candidature (j)<input name="duree_candidature" type="number" min="1" value="15"></label>
+          </div>
+          <label>Délai jusqu'au concours (j, facultatif)<input name="delai_concours" type="number" min="1" value="30"></label>
+          <button class="bouton" type="submit">Prédire l'audience</button>
+        </form>
+
+        <div class="carte glass resultat" id="resultat">
+          <p class="vide">Remplis le formulaire puis clique sur « Prédire l'audience ».</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= MODÈLE ======================= -->
+    <section class="page" id="page-modele">
+      <div class="entete"><div><h1>Modèle Spark MLlib</h1>
+        <p class="sous-titre">Classification binaire : audience forte (1) ou faible (0). Évaluation sur 20 % d'annonces jamais vues</p></div></div>
+      <div class="grille-kpi" id="kpis-modele"></div>
+      <div class="grille-2">
+        <div class="carte glass"><div class="carte-titre"><h3>Comparaison des modèles</h3></div><table class="tableau" id="tab-modeles"></table></div>
+        <div class="carte glass"><div class="carte-titre"><h3>Matrice de confusion</h3></div><div id="confusion" class="confusion"></div></div>
+      </div>
+      <div class="carte glass"><div class="carte-titre"><h3>Variables les plus utilisées par le modèle</h3></div><div id="importance" class="barres-h"></div></div>
+    </section>
+
+    <!-- ======================= PIPELINE ======================= -->
+    <section class="page" id="page-pipeline">
+      <div class="entete"><div><h1>Pipeline de traitement</h1>
+        <p class="sous-titre">De data.gov.ma à la décision : chaque étape est un script Spark relancé à partir de config.yaml</p></div></div>
+      <div class="pipeline" id="pipeline"></div>
+    </section>
+  </main>
+
+  <div class="infobulle" id="infobulle"></div>
+  <script src="app.js"></script>
+</body>
+</html>

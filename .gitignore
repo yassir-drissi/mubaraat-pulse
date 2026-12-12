@@ -1,0 +1,22 @@
+# Sorties regenerees par le pipeline
+data/csv/
+data/stream/
+data/bronze/
+data/silver/
+data/gold/
+data/checkpoints/
+models/
+ci_sortie/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Python / outils
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.vscode/
+.idea/

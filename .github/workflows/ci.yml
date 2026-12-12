@@ -1,0 +1,75 @@
+# =============================================================================
+#  Intégration continue : à chaque push / pull request, GitHub Actions
+#    1. vérifie la qualité du code (ruff)
+#    2. exécute TOUT le pipeline Spark sur un échantillon (tests/config_ci.yaml) :
+#       flux simulé -> Structured Streaming -> Spark SQL -> MLlib
+#    3. teste les sorties et l'API de l'application (pytest)
+#    4. publie les métriques du modèle comme artefact téléchargeable
+# =============================================================================
+name: CI pipeline Spark
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qualite:
+    name: Qualite du code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install ruff
+      - run: ruff check scripts app tests
+
+  pipeline:
+    name: Pipeline Spark + tests
+    needs: qualite
+    runs-on: ubuntu-latest
+    env:
+      PROJET_CONFIG: tests/config_ci.yaml
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Installation
+        run: pip install -r requirements.txt pytest
+
+      - name: Tests des regles metier
+        run: pytest tests/test_regles.py -v
+
+      - name: Verification de l'environnement
+        run: python scripts/00_verifier_environnement.py
+
+      - name: Etape 3 - flux simule + Structured Streaming
+        run: |
+          python scripts/02_simulateur_flux.py --delai 0
+          python scripts/03_streaming.py --once --apercu
+
+      - name: Etape 4 - pretraitement Spark SQL
+        run: python scripts/04_preparation_sparksql.py
+
+      - name: Etape 5 - modele MLlib
+        run: python scripts/05_modele_mllib.py
+
+      - name: Tests du pipeline et de l'application
+        run: pytest tests/test_pipeline.py tests/test_application.py -v
+
+      - name: Publication des metriques
+        uses: actions/upload-artifact@v4
+        with:
+          name: metriques-modele
+          path: ci_sortie/models/metriques.json

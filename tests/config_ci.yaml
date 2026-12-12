@@ -1,0 +1,141 @@
+# =============================================================================
+#  CONFIGURATION POUR L'INTEGRATION CONTINUE (GitHub Actions)
+#  Meme structure que config.yaml, mais : echantillon de ~2 000 annonces,
+#  un fichier de flux par annee, modeles plus legers. Sorties dans ci_sortie/.
+#  Utilisation : PROJET_CONFIG=tests/config_ci.yaml python scripts/...
+# =============================================================================
+projet:
+  titre: Audience des annonces de concours publics au Maroc
+  equipe:
+  - Yassir Drissi
+  - Mustapha Alaoui Hamdaoui
+  encadrants:
+  - Pr. Boubker Sbihi
+  - Pr. Ghizlane Bouahouat
+chemins:
+  raw: ci_sortie/data/raw
+  csv: ci_sortie/data/csv
+  csv_fusion: tests/data/echantillon_concours.csv
+  sources: ci_sortie/data/sources.json
+  stream_in: ci_sortie/data/stream/incoming
+  stream_tmp: ci_sortie/data/stream/_tmp
+  bronze: ci_sortie/data/bronze/concours
+  checkpoints: ci_sortie/data/checkpoints
+  silver: ci_sortie/data/silver/concours_clean
+  gold: ci_sortie/data/gold
+  modele: ci_sortie/models/modele_audience
+  metriques: ci_sortie/models/metriques.json
+collecte:
+  api_ckan: https://data.gov.ma/data/api/3/action/package_show
+  url_fiche: https://data.gov.ma/data/fr/dataset/
+  formats_acceptes:
+  - XLSX
+  - XLS
+  timeout_secondes: 120
+  jeux:
+    etablissement_public: concours-etablissements-publics-statistiques-portail-emploi-public_30_04_2025
+    service_etat: concours-services-de-l-etat-statistiques-portail-emploi-public_30-04-2025
+    collectivite: concours-collectivites-territoriales-statistiques-portail-emploi-public_30_04_2025
+  colonnes:
+  - administration
+  - administration_ar
+  - nb_postes
+  - corps
+  - corps_ar
+  - grade
+  - grade_ar
+  - nom_poste
+  - nom_poste_ar
+  - date_publication
+  - date_limite_depot
+  - date_concours
+  - nb_visites
+spark:
+  master: local[*]
+  shuffle_partitions: 2
+  timezone: UTC
+  log_level: ERROR
+streaming:
+  colonne_temps: date_publication
+  granularite_caracteres: 4
+  delai_secondes: 1.0
+  max_fichiers_par_batch: 1
+  trigger: 2 seconds
+  arret_inactivite_secondes: 30
+  lignes_affichees: 12
+preparation:
+  periode_reference:
+  - annee
+  - trimestre
+  quantile_seuil: 0.5
+  age_minimum_jours: 60
+  min_annonces_administration: 20
+  familles_poste:
+    enseignant_chercheur: conf[ée]renc|professeur|prof[.]|enseignant
+    medecin_pharmacien: m[ée]decin|pharmacien|chirurgien|dentiste|r[ée]sid|^interne
+    paramedical: infirmier|technicien de sant|sage|kin[ée]sith|m[ée]dico|sant[ée]
+    ingenieur_architecte: ing[ée]nieur|architecte
+    technicien: t[h]?echnicien
+    securite_justice: police|paix|officier|surveillant|gardien|commissaire|conservateur|inspecteur
+    administrateur: administrateur|attach[ée]
+    cadre_expert: cadre|auditeur|contr[ôo]leur|comptable|juriste|analyste|financ|gestion|charg[ée]|responsable|chef|directeur|d[ée]velop|informat
+    execution_support: adjoint|r[ée]dacteur|agent|chauffeur|secr[ée]taire|assistant|t[ée]l[ée]conseiller|ouvrier|op[ée]rateur
+  categories_admin:
+    universite: univ
+    sante: chu|hospital|h[ôo]pital|sant[ée]
+    ministere: minist[èe]re|d[ée]l[ée]gation|haut.commissariat|direction g
+    collectivite_locale: commune|r[ée]gion|province|conseil|collectivit
+    entreprise_publique: bank|banque|r[ée]gie|holding|s[.]a|maroc|press|tamwil|finea|atlas|marsa|dyar|sonarges|fondation|nador|tanger
+      med|lpee|laboratoire
+    office_agence_institut: office|agence|caisse|fonds|soci[ée]t[ée]|autorit|institut|[ée]col|centre|acad[ée]mie
+  tranches_duree_candidature:
+  - 10
+  - 15
+  - 21
+  - 30
+ml:
+  cible: audience_forte
+  seed: 42
+  part_test: 0.2
+  annee_coupure_temporelle: 2022
+  variables:
+    categorielles:
+    - type_employeur
+    - famille_poste
+    - categorie_admin
+    a_imputer:
+    - niveau_grade
+    - duree_candidature
+    - delai_concours
+    numeriques:
+    - log_postes
+    - mois
+    - jour_semaine
+    - heure
+    - annee
+    - longueur_intitule
+    - log_volume_admin
+    - concours_sans_date
+    - grade_absent
+  modeles:
+    regression_logistique:
+      maxIter: 50
+      regParam: 0.01
+    random_forest:
+      numTrees: 20
+      maxDepth: 5
+    gbt:
+      maxIter: 10
+      maxDepth: 3
+  validation_croisee:
+    folds: 2
+    grille:
+      maxDepth:
+      - 3
+      maxIter:
+      - 10
+      - 20
+app:
+  hote: 127.0.0.1
+  port: 8000
+  top_administrations: 10
