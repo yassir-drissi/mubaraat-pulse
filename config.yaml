@@ -57,6 +57,10 @@ spark:
   shuffle_partitions: 8                 # petit volume -> peu de partitions
   timezone: "UTC"
   log_level: "ERROR"
+  # Spark 4 active le mode ANSI par défaut : une conversion impossible (texte -> date)
+  # lève une erreur. On garde le comportement « valeur invalide -> NULL » : le
+  # contrôle qualité de l'étape 4 compte et retire ces lignes lui-même.
+  ansi: false
 
 # -----------------------------------------------------------------------------
 # Étape 3 : flux simulé + Structured Streaming

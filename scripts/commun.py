@@ -59,6 +59,7 @@ def get_spark(nom_application):
              .config("spark.driver.host", "127.0.0.1")
              .config("spark.sql.shuffle.partitions", str(conf["shuffle_partitions"]))
              .config("spark.sql.session.timeZone", conf["timezone"])
+             .config("spark.sql.ansi.enabled", str(conf["ansi"]).lower())
              .config("spark.ui.showConsoleProgress", "false")
              .getOrCreate())
     spark.sparkContext.setLogLevel(conf["log_level"])

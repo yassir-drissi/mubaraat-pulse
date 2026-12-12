@@ -52,7 +52,8 @@ print("DataFrame en streaming ?", flux.isStreaming)
 
 flux = (flux
         .withColumn("ingestion_ts", F.current_timestamp())
-        .withColumn("fichier_source", F.element_at(F.split(F.input_file_name(), "/"), -1)))
+        # _metadata.file_name : nom du fichier lu (colonne cachée des sources fichier)
+        .withColumn("fichier_source", F.col("_metadata.file_name")))
 
 
 def avec_trigger(writer):
