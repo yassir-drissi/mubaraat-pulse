@@ -20,3 +20,6 @@ __pycache__/
 .venv/
 .vscode/
 .idea/
+
+# Documents du cours (non publies)
+*.pdf
