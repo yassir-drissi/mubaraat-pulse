@@ -79,9 +79,11 @@ for type_employeur, identifiant in conf["jeux"].items():
 fusion = pd.concat(tables, ignore_index=True)
 fusion.to_csv(chemin("csv_fusion"), index=False, encoding="utf-8")
 
-chemin("sources").write_text(json.dumps(
-    {"telecharge_le": datetime.now().isoformat(timespec="seconds"), "jeux": sources},
-    ensure_ascii=False, indent=2), encoding="utf-8")
+# Les liens ne sont enregistrés qu'après un vrai téléchargement
+if not args.hors_ligne:
+    chemin("sources").write_text(json.dumps(
+        {"telecharge_le": datetime.now().isoformat(timespec="seconds"), "jeux": sources},
+        ensure_ascii=False, indent=2), encoding="utf-8")
 
 titre(f"TOTAL : {len(fusion)} annonces -> {chemin('csv_fusion').name}")
 print(fusion["type_employeur"].value_counts().to_string())
