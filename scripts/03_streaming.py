@@ -106,10 +106,13 @@ kpi_live = None if (args.apercu and SUR_DATABRICKS) else avec_trigger(
 derniere_activite, dernier_batch = time.time(), -1
 while ingestion.isActive:
     progres = ingestion.lastProgress
-    if progres and progres["batchId"] != dernier_batch and progres["numInputRows"] > 0:
+    # Selon la version (Spark local ou Spark Connect sur Databricks), un champ
+    # de progression peut être vide (None) : on le traite comme 0.
+    lignes = (progres["numInputRows"] or 0) if progres else 0
+    if progres and progres["batchId"] != dernier_batch and lignes > 0:
         dernier_batch, derniere_activite = progres["batchId"], time.time()
-        print(f"[ingestion] batch {progres['batchId']:3d} | {progres['numInputRows']:5d} lignes "
-              f"| {progres['processedRowsPerSecond']:.0f} lignes/s")
+        vitesse = progres["processedRowsPerSecond"] or 0
+        print(f"[ingestion] batch {progres['batchId']:3d} | {lignes:5d} lignes | {vitesse:.0f} lignes/s")
     if not args.once and time.time() - derniere_activite > conf["arret_inactivite_secondes"]:
         print(f"Aucun nouveau fichier depuis {conf['arret_inactivite_secondes']} s : arret.")
         break

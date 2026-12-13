@@ -63,7 +63,7 @@ Application                        app/serveur.py : backend Flask + Spark, inter
 | Modèle (test, 6 752 annonces jamais vues) | AUC | Accuracy | F1 |
 |---|---|---|---|
 | Régression logistique | 0,859 | 0,772 | 0,772 |
-| Random Forest | 0,894 | 0,802 | 0,802 |
+| Random Forest | 0,896 | 0,806 | 0,806 |
 | Gradient-Boosted Trees | 0,915 | 0,832 | 0,832 |
 | **GBT optimisé (validation croisée)** | **0,926** | **0,846** | **0,846** |
 | GBT, contrôle temporel (appris ≤ 2022, testé 2023-2025) | 0,891 | 0,801 | 0,801 |
