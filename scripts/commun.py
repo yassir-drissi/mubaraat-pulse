@@ -44,10 +44,16 @@ OPTIONS_CSV = {"header": "true", "multiLine": "true", "quote": '"',
 
 def get_spark(nom_application):
     """Crée (ou récupère) la session Spark locale du projet."""
-    # Spark doit utiliser le même Python que celui qui lance le script,
-    # et tourner sur localhost (évite des erreurs réseau, VPN, Windows).
-    os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
-    os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
+    # Le projet impose SON environnement, quelles que soient les variables
+    # globales de la machine (ex. réglages laissés par d'autres TP) :
+    #  - les workers Python de Spark = le Python qui lance le script
+    #    (sinon erreur PYTHON_VERSION_MISMATCH) ;
+    #  - le moteur Spark = celui installé avec PySpark (même version).
+    import pyspark
+    os.environ["PYSPARK_PYTHON"] = sys.executable
+    os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+    os.environ["SPARK_HOME"] = str(Path(pyspark.__file__).parent)
+    # Spark tourne sur localhost (évite des erreurs réseau, VPN, Windows).
     os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
     os.environ.setdefault("SPARK_LOCAL_HOSTNAME", "localhost")
 

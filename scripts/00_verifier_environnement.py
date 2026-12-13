@@ -8,6 +8,7 @@ puis fait écrire et relire un petit fichier Parquet à Spark.
     python scripts/00_verifier_environnement.py
 """
 import importlib
+import importlib.metadata
 import os
 import platform
 import shutil
@@ -22,8 +23,9 @@ print("Python      :", sys.version.split()[0], "|", sys.executable)
 
 for module in ["pyspark", "pandas", "openpyxl", "requests", "yaml", "flask"]:
     try:
-        m = importlib.import_module(module)
-        print(OK + f"{module:<10} {getattr(m, '__version__', '')}")
+        importlib.import_module(module)
+        nom_paquet = "pyyaml" if module == "yaml" else module
+        print(OK + f"{module:<10} {importlib.metadata.version(nom_paquet)}")
     except ImportError:
         print(KO + f"{module:<10} manquant")
         problemes.append(f"pip install {'pyyaml' if module == 'yaml' else module}")
@@ -54,6 +56,10 @@ if "pyspark" not in " ".join(problemes):
         spark.range(5).write.parquet(sp(dossier))
         n = spark.read.parquet(sp(dossier)).count()
         print(OK + f"Spark {spark.version} : ecriture/lecture Parquet reussie ({n} lignes)")
+        # Les workers Python de Spark doivent avoir la meme version que ce script
+        version_worker = (spark.sparkContext.parallelize([0], 1)
+                          .map(lambda _: __import__("sys").version.split()[0]).first())
+        print(OK + f"workers Python de Spark : {version_worker}")
         spark.stop()
     except Exception as e:                                   # noqa: BLE001
         print(KO + "Spark n'a pas pu ecrire/lire : " + str(e).splitlines()[0][:200])
