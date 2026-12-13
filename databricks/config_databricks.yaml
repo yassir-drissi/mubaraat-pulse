@@ -1,0 +1,147 @@
+# =============================================================================
+#  CONFIGURATION DATABRICKS (Free Edition, calcul serverless)
+#  Même structure que config.yaml ; seuls les chemins changent : les données
+#  produites vont dans un Volume Unity Catalog /Volumes/<catalogue>/<schema>/<volume>.
+#  Utilisée par le notebook databricks/Mubaraat_Databricks.ipynb
+# =============================================================================
+projet:
+  titre: "Audience des annonces de concours publics au Maroc"
+  equipe: ["Yassir Drissi", "Mustapha Alaoui Hamdaoui"]
+  encadrants: ["Pr. Boubker Sbihi", "Pr. Ghizlane Bouahouat"]
+
+# -----------------------------------------------------------------------------
+# Chemins : dépôt (raw) et Volume Unity Catalog (tout le reste)
+# -----------------------------------------------------------------------------
+chemins:
+  # Les fichiers d'origine viennent du dépôt (dossier Git de Databricks),
+  # tout ce qui est produit va dans le Volume Unity Catalog ci-dessous.
+  raw:         data/raw
+  csv:         /Volumes/workspace/mubaraat/donnees/csv
+  csv_fusion:  /Volumes/workspace/mubaraat/donnees/csv/concours_all.csv
+  sources:     /Volumes/workspace/mubaraat/donnees/sources.json
+  stream_in:   /Volumes/workspace/mubaraat/donnees/stream/incoming
+  stream_tmp:  /Volumes/workspace/mubaraat/donnees/stream/_tmp
+  bronze:      /Volumes/workspace/mubaraat/donnees/bronze/concours
+  checkpoints: /Volumes/workspace/mubaraat/donnees/checkpoints
+  silver:      /Volumes/workspace/mubaraat/donnees/silver/concours_clean
+  gold:        /Volumes/workspace/mubaraat/donnees/gold
+  modele:      /Volumes/workspace/mubaraat/donnees/models/modele_audience
+  metriques:   /Volumes/workspace/mubaraat/donnees/models/metriques.json
+
+# Unity Catalog : où créer le Volume et les tables Delta (doit correspondre aux chemins)
+databricks:
+  catalogue: workspace
+  schema: mubaraat
+  volume: donnees
+  tables_delta: [silver, kpi_annuel, par_famille, top_administrations, par_mois,
+                 par_jour, par_duree_candidature, importance_variables]
+
+# -----------------------------------------------------------------------------
+# Étape 2 : collecte (portail CKAN data.gov.ma)
+# -----------------------------------------------------------------------------
+collecte:
+  api_ckan: "https://data.gov.ma/data/api/3/action/package_show"
+  url_fiche: "https://data.gov.ma/data/fr/dataset/"
+  formats_acceptes: ["XLSX", "XLS"]
+  timeout_secondes: 120
+  jeux:                                 # type_employeur: identifiant de la fiche
+    etablissement_public: "concours-etablissements-publics-statistiques-portail-emploi-public_30_04_2025"
+    service_etat:         "concours-services-de-l-etat-statistiques-portail-emploi-public_30-04-2025"
+    collectivite:         "concours-collectivites-territoriales-statistiques-portail-emploi-public_30_04_2025"
+  # Les fichiers ont 13 colonnes (FR + AR). Nouveaux noms, dans l'ordre :
+  colonnes: [administration, administration_ar, nb_postes, corps, corps_ar,
+             grade, grade_ar, nom_poste, nom_poste_ar, date_publication,
+             date_limite_depot, date_concours, nb_visites]
+
+# -----------------------------------------------------------------------------
+# Spark
+# -----------------------------------------------------------------------------
+spark:
+  master: "local[*]"
+  shuffle_partitions: 8                 # petit volume -> peu de partitions
+  timezone: "UTC"
+  log_level: "ERROR"
+  # Spark 4 active le mode ANSI par défaut : une conversion impossible (texte -> date)
+  # lève une erreur. On garde le comportement « valeur invalide -> NULL » : le
+  # contrôle qualité de l'étape 4 compte et retire ces lignes lui-même.
+  ansi: false
+
+# -----------------------------------------------------------------------------
+# Étape 3 : flux simulé + Structured Streaming
+# -----------------------------------------------------------------------------
+streaming:
+  colonne_temps: date_publication       # colonne qui fixe l'ordre d'arrivée
+  granularite_caracteres: 7             # "2023-06" -> un fichier par MOIS (4 = par année)
+  delai_secondes: 1.0                   # pause entre deux fichiers déposés
+  max_fichiers_par_batch: 1             # 1 fichier = 1 micro-batch
+  trigger: "2 seconds"                  # fréquence des micro-batchs (mode local)
+  arret_inactivite_secondes: 30         # arrêt si aucun fichier pendant N s
+  lignes_affichees: 12                  # lignes du tableau KPI dans la console
+
+# -----------------------------------------------------------------------------
+# Étape 4 : nettoyage et variables (Spark SQL)
+# -----------------------------------------------------------------------------
+preparation:
+  # Biais d'exposition : une annonce ancienne a eu plus de temps pour être vue.
+  # On compare donc chaque annonce aux annonces de la même période.
+  periode_reference: [annee, trimestre]
+  quantile_seuil: 0.5                   # 0.5 = médiane de la période
+  age_minimum_jours: 60                 # annonces trop récentes exclues du ML
+  min_annonces_administration: 20       # pour le classement des administrations
+
+  # Famille de métier déduite du grade ou de l'intitulé (expressions régulières).
+  # La PREMIÈRE règle qui correspond l'emporte -> l'ordre compte.
+  familles_poste:
+    enseignant_chercheur: "conf[ée]renc|professeur|prof[.]|enseignant"
+    medecin_pharmacien:   "m[ée]decin|pharmacien|chirurgien|dentiste|r[ée]sid|^interne"
+    paramedical:          "infirmier|technicien de sant|sage|kin[ée]sith|m[ée]dico|sant[ée]"
+    ingenieur_architecte: "ing[ée]nieur|architecte"
+    technicien:           "t[h]?echnicien"
+    securite_justice:     "police|paix|officier|surveillant|gardien|commissaire|conservateur|inspecteur"
+    administrateur:       "administrateur|attach[ée]"
+    cadre_expert:         "cadre|auditeur|contr[ôo]leur|comptable|juriste|analyste|financ|gestion|charg[ée]|responsable|chef|directeur|d[ée]velop|informat"
+    execution_support:    "adjoint|r[ée]dacteur|agent|chauffeur|secr[ée]taire|assistant|t[ée]l[ée]conseiller|ouvrier|op[ée]rateur"
+
+  # Catégorie d'administration (même principe, sur le nom de l'administration)
+  categories_admin:
+    universite:             "univ"
+    sante:                  "chu|hospital|h[ôo]pital|sant[ée]"
+    ministere:              "minist[èe]re|d[ée]l[ée]gation|haut.commissariat|direction g"
+    collectivite_locale:    "commune|r[ée]gion|province|conseil|collectivit"
+    entreprise_publique:    "bank|banque|r[ée]gie|holding|s[.]a|maroc|press|tamwil|finea|atlas|marsa|dyar|sonarges|fondation|nador|tanger med|lpee|laboratoire"
+    office_agence_institut: "office|agence|caisse|fonds|soci[ée]t[ée]|autorit|institut|[ée]col|centre|acad[ée]mie"
+
+  # Tranches de durée de candidature (bornes hautes en jours) pour l'analyse
+  tranches_duree_candidature: [10, 15, 21, 30]
+
+# -----------------------------------------------------------------------------
+# Étape 5 : machine learning (Spark MLlib)
+# -----------------------------------------------------------------------------
+ml:
+  cible: audience_forte
+  seed: 42
+  part_test: 0.2
+  annee_coupure_temporelle: 2022        # contrôle : apprendre <= 2022, tester après
+  variables:
+    categorielles: [type_employeur, famille_poste, categorie_admin]
+    a_imputer:     [niveau_grade, duree_candidature, delai_concours]   # médiane
+    numeriques:    [log_postes, mois, jour_semaine, heure, annee,
+                    longueur_intitule, log_volume_admin, concours_sans_date,
+                    grade_absent]
+  modeles:                              # comparés sur le même jeu de test
+    regression_logistique: {maxIter: 100, regParam: 0.01}
+    random_forest:         {numTrees: 100, maxDepth: 8}
+    gbt:                   {maxIter: 60, maxDepth: 5}
+  validation_croisee:                   # réglage du GBT
+    folds: 3
+    grille:
+      maxDepth: [4, 6]
+      maxIter:  [40, 80]
+
+# -----------------------------------------------------------------------------
+# Application (backend Spark + interface web)
+# -----------------------------------------------------------------------------
+app:
+  hote: "127.0.0.1"
+  port: 8000
+  top_administrations: 10

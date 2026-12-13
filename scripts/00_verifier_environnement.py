@@ -57,8 +57,9 @@ if "pyspark" not in " ".join(problemes):
         n = spark.read.parquet(sp(dossier)).count()
         print(OK + f"Spark {spark.version} : ecriture/lecture Parquet reussie ({n} lignes)")
         # Les workers Python de Spark doivent avoir la meme version que ce script
-        version_worker = (spark.sparkContext.parallelize([0], 1)
-                          .map(lambda _: __import__("sys").version.split()[0]).first())
+        from pyspark.sql import functions as F
+        version_worker = (spark.range(1).select(F.udf(lambda _: sys.version.split()[0], "string")("id"))
+                          .first()[0])
         print(OK + f"workers Python de Spark : {version_worker}")
         spark.stop()
     except Exception as e:                                   # noqa: BLE001

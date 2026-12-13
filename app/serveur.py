@@ -27,7 +27,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request, send_from_directory
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from commun import CONFIG, chemin, sp, get_spark  # noqa: E402
+from commun import CONFIG, chemin, sp, get_spark, persister  # noqa: E402
 
 from pyspark.ml import PipelineModel  # noqa: E402
 
@@ -41,7 +41,7 @@ spark = get_spark("Application_Concours")
 for nom in ["kpi_annuel", "par_famille", "top_administrations", "par_mois",
             "par_jour", "par_duree_candidature", "importance_variables"]:
     spark.read.parquet(sp(chemin("gold") / nom)).createOrReplaceTempView(nom)
-spark.read.parquet(sp(chemin("silver"))).cache().createOrReplaceTempView("silver")
+persister(spark.read.parquet(sp(chemin("silver")))).createOrReplaceTempView("silver")
 spark.read.parquet(sp(chemin("bronze"))).createOrReplaceTempView("bronze")
 modele = PipelineModel.load(sp(chemin("modele")))
 metriques = json.loads(chemin("metriques").read_text(encoding="utf-8"))

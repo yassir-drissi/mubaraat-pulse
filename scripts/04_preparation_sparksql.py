@@ -16,7 +16,7 @@ viennent de config.yaml : on les modifie là-bas, pas dans ce script.
 """
 import shutil
 
-from commun import CONFIG, chemin, sp, get_spark, titre
+from commun import CONFIG, chemin, sp, get_spark, arreter, titre
 
 conf = CONFIG["preparation"]
 spark = get_spark("Etape4_SparkSQL")
@@ -205,4 +205,4 @@ for nom, requete in AGREGATS.items():
     titre(f"GOLD : {nom}")
     table.show(12, truncate=40)
 
-spark.stop()
+arreter(spark)

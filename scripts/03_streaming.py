@@ -24,7 +24,8 @@ import time
 
 from pyspark.sql import functions as F
 
-from commun import CONFIG, chemin, sp, get_spark, schema_brut, OPTIONS_CSV, titre
+from commun import (CONFIG, chemin, sp, get_spark, arreter, schema_brut, OPTIONS_CSV,
+                    titre, SUR_DATABRICKS)
 
 conf = CONFIG["streaming"]
 parser = argparse.ArgumentParser()
@@ -58,7 +59,7 @@ flux = (flux
 
 def avec_trigger(writer):
     """--once : availableNow (traite tout puis s'arrête). Sinon : micro-batch périodique."""
-    if args.once:
+    if args.once or SUR_DATABRICKS:          # serverless : seul availableNow est garanti
         return writer.trigger(availableNow=True)
     return writer.trigger(processingTime=conf["trigger"])
 
@@ -86,10 +87,13 @@ kpi = (flux
             F.sum(F.col("nb_visites").cast("long")).alias("visites"))
        .orderBy(F.desc("annee"), "type_employeur"))    # tri autorisé en mode complete
 
-kpi_live = avec_trigger(
+# Aperçu (--apercu) : table en mémoire. En serverless Databricks, le sink "memory"
+# n'existe pas : l'aperçu est alors recalculé depuis la zone bronze à la fin.
+kpi_en_memoire = args.apercu and not SUR_DATABRICKS
+kpi_live = None if (args.apercu and SUR_DATABRICKS) else avec_trigger(
     kpi.writeStream
        .queryName("kpi_live")
-       .format("memory" if args.apercu else "console")   # memory = table SQL "kpi_live"
+       .format("memory" if kpi_en_memoire else "console")   # memory = table SQL "kpi_live"
        .outputMode("complete")
        .option("numRows", conf["lignes_affichees"])
        .option("truncate", "false")
@@ -112,13 +116,21 @@ while ingestion.isActive:
     time.sleep(1)
 
 for requete in (ingestion, kpi_live):
-    if requete.isActive:
+    if requete is not None and requete.isActive:
         requete.processAllAvailable()
         requete.stop()
 
 if args.apercu:
-    titre("KPI temps reel (etat final de la table memoire kpi_live)")
-    spark.sql("SELECT * FROM kpi_live").show(conf["lignes_affichees"], truncate=False)
+    titre("KPI temps reel (etat final)")
+    etat_final = (spark.sql("SELECT * FROM kpi_live") if kpi_en_memoire else
+                  kpi.sparkSession.read.parquet(sp(chemin("bronze")))
+                  .withColumn("annee", F.substring(conf["colonne_temps"], 1, 4))
+                  .groupBy("annee", "type_employeur")
+                  .agg(F.count("*").alias("annonces"),
+                       F.sum(F.col("nb_postes").cast("int")).alias("postes"),
+                       F.sum(F.col("nb_visites").cast("long")).alias("visites"))
+                  .orderBy(F.desc("annee"), "type_employeur"))
+    etat_final.show(conf["lignes_affichees"], truncate=False)
 
 titre(f"Zone bronze : {spark.read.parquet(sp(chemin('bronze'))).count()} annonces ingerees")
-spark.stop()
+arreter(spark)

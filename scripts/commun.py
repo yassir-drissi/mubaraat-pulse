@@ -42,8 +42,19 @@ OPTIONS_CSV = {"header": "true", "multiLine": "true", "quote": '"',
                "escape": '"', "encoding": "UTF-8"}
 
 
+# Sur Databricks, la variable DATABRICKS_RUNTIME_VERSION existe : la session Spark
+# est fournie par le notebook (serverless), on la réutilise sans la reconfigurer.
+SUR_DATABRICKS = "DATABRICKS_RUNTIME_VERSION" in os.environ
+
+
 def get_spark(nom_application):
-    """Crée (ou récupère) la session Spark locale du projet."""
+    """Crée (en local) ou récupère (sur Databricks) la session Spark du projet."""
+    from pyspark.sql import SparkSession
+    if SUR_DATABRICKS:
+        spark = SparkSession.builder.getOrCreate()
+        spark.conf.set("spark.sql.ansi.enabled", str(CONFIG["spark"]["ansi"]).lower())
+        return spark
+
     # Le projet impose SON environnement, quelles que soient les variables
     # globales de la machine (ex. réglages laissés par d'autres TP) :
     #  - les workers Python de Spark = le Python qui lance le script
@@ -57,7 +68,6 @@ def get_spark(nom_application):
     os.environ.setdefault("SPARK_LOCAL_IP", "127.0.0.1")
     os.environ.setdefault("SPARK_LOCAL_HOSTNAME", "localhost")
 
-    from pyspark.sql import SparkSession
     conf = CONFIG["spark"]
     spark = (SparkSession.builder
              .appName(nom_application)
@@ -70,6 +80,17 @@ def get_spark(nom_application):
              .getOrCreate())
     spark.sparkContext.setLogLevel(conf["log_level"])
     return spark
+
+
+def arreter(spark):
+    """Arrête Spark en local. Sur Databricks, la session appartient au notebook."""
+    if not SUR_DATABRICKS:
+        spark.stop()
+
+
+def persister(df):
+    """Garde un DataFrame en mémoire (cache). Non disponible en serverless Databricks."""
+    return df if SUR_DATABRICKS else df.cache()
 
 
 def schema_brut():

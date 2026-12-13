@@ -31,7 +31,7 @@ from pyspark.ml.feature import Imputer, StringIndexer, OneHotEncoder, VectorAsse
 from pyspark.ml.tuning import CrossValidator, ParamGridBuilder
 from pyspark.sql import functions as F
 
-from commun import CONFIG, chemin, sp, get_spark, titre
+from commun import CONFIG, chemin, sp, get_spark, arreter, persister, titre
 
 conf = CONFIG["ml"]
 var = conf["variables"]
@@ -48,7 +48,7 @@ df = (spark.read.parquet(sp(chemin("silver")))
       .withColumn("label", F.col(conf["cible"]).cast("double")))
 for c in var["a_imputer"] + var["numeriques"]:
     df = df.withColumn(c, F.col(c).cast("double"))
-df = df.cache()
+df = persister(df)
 
 titre(f"Jeu d'apprentissage : {df.count()} annonces")
 df.groupBy("label").count().show()
@@ -129,7 +129,7 @@ print(f"duree : {time.time() - debut:.0f} s")
 print("AUC moyenne par combinaison :", [round(float(a), 4) for a in cv.avgMetrics])
 print("Meilleurs parametres :", meilleurs_params)
 
-predictions = meilleur.transform(test).cache()
+predictions = persister(meilleur.transform(test))
 resultats["GBT optimise (CV)"] = evaluer(predictions)
 print("GBT optimise sur le test :", resultats["GBT optimise (CV)"])
 
@@ -175,4 +175,4 @@ chemin("metriques").write_text(json.dumps({
     "matrice_confusion": confusion,
 }, ensure_ascii=False, indent=2), encoding="utf-8")
 print(f"\nModele sauvegarde -> {CONFIG['chemins']['modele']}")
-spark.stop()
+arreter(spark)
