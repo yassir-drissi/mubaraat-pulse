@@ -105,9 +105,17 @@ kpi_live = None if (args.apercu and SUR_DATABRICKS) else avec_trigger(
 # =============================================================================
 if args.once or SUR_DATABRICKS:
     # availableNow : on attend que tous les fichiers présents soient traités, puis on
-    # arrête le stream nous-mêmes (en serverless, il peut rester actif une fois fini).
-    ingestion.processAllAvailable()
-    ingestion.stop()
+    # arrête le stream nous-mêmes. En serverless, le stream peut rester « actif » une
+    # fois son travail fini : on lit donc son état (status) plutôt que d'attendre sa fin.
+    calme = 0                        # nombre de vérifications consécutives sans travail
+    while ingestion.isActive and calme < 3:
+        etat = ingestion.status
+        a_commence = len(ingestion.recentProgress) > 0
+        inactif = not etat["isDataAvailable"] and not etat["isTriggerActive"]
+        calme = calme + 1 if (a_commence and inactif) else 0
+        time.sleep(2)
+    if ingestion.isActive:
+        ingestion.stop()
     batchs = [p for p in ingestion.recentProgress if (p["numInputRows"] or 0) > 0]
     print(f"[ingestion] {len(batchs)} micro-batchs traites "
           f"({conf['max_fichiers_par_batch']} fichier(s) par micro-batch)")
