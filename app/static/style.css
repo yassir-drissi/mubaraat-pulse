@@ -51,6 +51,10 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
   padding: 16px 28px;
+  /* bandeau flouté : le contenu qui défile passe dessous sans se mélanger au menu */
+  background: linear-gradient(180deg, rgba(13, 11, 16, .72), rgba(13, 11, 16, .35));
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 }
 .groupe-icones { display: flex; gap: 10px; align-items: center; }
 .rond {
@@ -88,7 +92,7 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 .dock button.actif { background: var(--texte); color: #111; }
 
 /* ---------------- Pages ---------------- */
-main { padding: 6px 32px 40px 104px; max-width: 1500px; margin: 0 auto; }
+main { padding: 18px 32px 40px 104px; max-width: 1500px; margin: 0 auto; }
 .page { display: none; animation: apparition .45s ease; }
 .page.actif { display: block; }
 @keyframes apparition { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -158,8 +162,9 @@ h1 { font-size: 30px; font-weight: 600; letter-spacing: -.5px; }
 .item-texte span { font-size: 11px; color: var(--texte-3); }
 .item-droite { font-size: 12px; color: var(--texte-2); text-align: right; white-space: nowrap; }
 .tag { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; }
-.tag.fort { background: rgba(52, 211, 153, .18); color: var(--vert); }
-.tag.faible { background: rgba(248, 113, 113, .16); color: var(--rouge); }
+.tag { font-weight: 600; }
+.tag.fort { background: rgba(16, 185, 129, .35); color: #d1fae5; border: 1px solid rgba(52, 211, 153, .5); }
+.tag.faible { background: rgba(220, 38, 38, .35); color: #fee2e2; border: 1px solid rgba(248, 113, 113, .5); }
 
 .grille-bas { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr) 300px; gap: 18px; }
 
