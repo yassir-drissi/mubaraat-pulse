@@ -33,6 +33,8 @@ databricks:
   catalogue: workspace
   schema: mubaraat
   volume: donnees
+  # Dossier temporaire exigé par MLlib (CrossValidator) en calcul serverless
+  ml_temp: /Volumes/workspace/mubaraat/donnees/tmp_ml
   tables_delta: [silver, kpi_annuel, par_famille, top_administrations, par_mois,
                  par_jour, par_duree_candidature, importance_variables]
 

@@ -51,6 +51,10 @@ def get_spark(nom_application):
     """Crée (en local) ou récupère (sur Databricks) la session Spark du projet."""
     from pyspark.sql import SparkSession
     if SUR_DATABRICKS:
+        # En serverless, MLlib a besoin d'un dossier temporaire dans un Volume Unity Catalog
+        ml_temp = CONFIG.get("databricks", {}).get("ml_temp")
+        if ml_temp:
+            os.environ.setdefault("SPARKML_TEMP_DFS_PATH", ml_temp)
         spark = SparkSession.builder.getOrCreate()
         spark.conf.set("spark.sql.ansi.enabled", str(CONFIG["spark"]["ansi"]).lower())
         return spark
