@@ -73,7 +73,7 @@ streaming:
   colonne_temps: date_publication       # colonne qui fixe l'ordre d'arrivée
   granularite_caracteres: 7             # "2023-06" -> un fichier par MOIS (4 = par année)
   delai_secondes: 1.0                   # pause entre deux fichiers déposés
-  max_fichiers_par_batch: 1             # 1 fichier = 1 micro-batch
+  max_fichiers_par_batch: 12            # serverless : 12 mois par micro-batch (un micro-batch a un coût fixe de quelques secondes)
   trigger: "2 seconds"                  # fréquence des micro-batchs (mode local)
   arret_inactivite_secondes: 30         # arrêt si aucun fichier pendant N s
   lignes_affichees: 12                  # lignes du tableau KPI dans la console

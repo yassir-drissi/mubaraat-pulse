@@ -103,6 +103,13 @@ kpi_live = None if (args.apercu and SUR_DATABRICKS) else avec_trigger(
 # =============================================================================
 # 4. SUIVI : on affiche la progression et on s'arrête quand le flux se tarit
 # =============================================================================
+if args.once or SUR_DATABRICKS:
+    # availableNow : le stream traite les fichiers présents puis s'arrête de lui-même.
+    ingestion.awaitTermination()
+    batchs = [p for p in ingestion.recentProgress if (p["numInputRows"] or 0) > 0]
+    print(f"[ingestion] {len(batchs)} micro-batchs traites "
+          f"({conf['max_fichiers_par_batch']} fichier(s) par micro-batch)")
+
 derniere_activite, dernier_batch = time.time(), -1
 while ingestion.isActive:
     progres = ingestion.lastProgress
